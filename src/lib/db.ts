@@ -45,8 +45,29 @@ export async function query<T extends object>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  const result = await pool().query(text, params);
-  return result.rows as T[];
+  try {
+    const result = await pool().query(text, params);
+    return result.rows as T[];
+  } catch (error) {
+    throw explain(error);
+  }
+}
+
+/** Postgres error code for "relation does not exist". */
+const UNDEFINED_TABLE = "42P01";
+
+/**
+ * A database that exists but has no tables is the common first-deploy mistake,
+ * and `relation "pickups" does not exist` does not say what to do about it.
+ */
+function explain(error: unknown): unknown {
+  if ((error as { code?: string })?.code === UNDEFINED_TABLE) {
+    return new Error(
+      "The database has no tables yet. Run `npm run db:setup` against the same DATABASE_URL this app is using.",
+      { cause: error },
+    );
+  }
+  return error;
 }
 
 /** Runs `work` inside a transaction, rolling back if it throws. */
@@ -59,7 +80,7 @@ export async function transaction<T>(work: (client: PoolClient) => Promise<T>): 
     return result;
   } catch (error) {
     await client.query("rollback");
-    throw error;
+    throw explain(error);
   } finally {
     client.release();
   }

@@ -6,6 +6,23 @@ import { Pool, type PoolClient } from "pg";
  */
 const globalForPool = globalThis as unknown as { wastePool?: Pool };
 
+/**
+ * TLS is configured here rather than through the URL's `sslmode`: pg currently
+ * treats `sslmode=require` as full verification but warns that a future major
+ * version will drop to libpq semantics, which verify nothing. Stripping the
+ * parameter and stating the intent keeps certificates verified either way.
+ */
+function connectionConfig(connectionString: string) {
+  const url = new URL(connectionString);
+  const sslmode = url.searchParams.get("sslmode");
+  url.searchParams.delete("sslmode");
+
+  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  const ssl = sslmode === "disable" || (isLocal && sslmode === null) ? false : { rejectUnauthorized: true };
+
+  return { connectionString: url.toString(), ssl };
+}
+
 export function pool(): Pool {
   if (!globalForPool.wastePool) {
     const connectionString = process.env.DATABASE_URL;
@@ -16,10 +33,7 @@ export function pool(): Pool {
     }
 
     globalForPool.wastePool = new Pool({
-      connectionString,
-      // Hosted Postgres (Neon, Supabase, RDS) terminates TLS with a chain the
-      // container may not carry; local databases usually speak plaintext.
-      ssl: connectionString.includes("localhost") ? undefined : { rejectUnauthorized: false },
+      ...connectionConfig(connectionString),
       max: 5,
       idleTimeoutMillis: 10_000,
     });

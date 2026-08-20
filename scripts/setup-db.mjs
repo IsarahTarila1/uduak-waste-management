@@ -18,9 +18,17 @@ if (!connectionString) {
 }
 
 const withSeed = !process.argv.includes("--no-seed");
+
+// TLS is configured here rather than through the URL's `sslmode`; see the note
+// in src/lib/db.ts.
+const url = new URL(connectionString);
+const sslmode = url.searchParams.get("sslmode");
+url.searchParams.delete("sslmode");
+const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+
 const client = new pg.Client({
-  connectionString,
-  ssl: connectionString.includes("localhost") ? undefined : { rejectUnauthorized: false },
+  connectionString: url.toString(),
+  ssl: sslmode === "disable" || (isLocal && sslmode === null) ? false : { rejectUnauthorized: true },
 });
 
 const sqlFile = (name) => path.join(process.cwd(), "db", name);

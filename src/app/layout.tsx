@@ -29,11 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <header className="border-b border-slate-200 bg-white">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
-                W
-              </span>
-              <span className="text-sm font-semibold text-slate-900">Waste Management</span>
+            <Link href="/" className="text-sm font-semibold text-slate-900">
+              Waste Management
             </Link>
             <Nav />
           </div>
@@ -41,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
         <footer className="border-t border-slate-200 bg-white">
           <div className="mx-auto max-w-6xl px-6 py-4 text-xs text-slate-500">
-            Data is stored in <code className="font-mono">data/waste-data.json</code>.
+            Data is stored in Postgres.
           </div>
         </footer>
       </body>

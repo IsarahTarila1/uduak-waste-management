@@ -40,5 +40,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# app data (regenerated from the seed on first run)
-/data
+# checked in: placeholder values only
+!.env.example

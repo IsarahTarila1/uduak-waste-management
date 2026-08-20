@@ -41,5 +41,4 @@ export type Database = {
   bins: Bin[];
   deposits: Deposit[];
   pickups: Pickup[];
-  counters: Record<string, number>;
 };

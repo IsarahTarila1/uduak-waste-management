@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Waste Management
 
-## Getting Started
+A small waste management app built with Next.js (App Router, TypeScript, Tailwind).
+It tracks customers, their bins, the waste logged into each bin, and the collections
+that empty them.
 
-First, run the development server:
+## Running it
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000. On first run the app writes `data/waste-data.json`
+with a few sample customers, bins and deposits so the dashboard isn't empty.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts: `npm run build`, `npm start`, `npm run lint`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What it does
 
-## Learn More
+- **Dashboard** (`/`) — totals, share of waste diverted from landfill, bins at or
+  above 80% capacity, and recent deposits.
+- **Bins** (`/bins`) — log waste into a bin, add bins for a customer, see fill
+  levels, request a collection.
+- **Pickups** (`/pickups`) — mark a pickup collected (which empties the bin and
+  records the weight) or cancel it; completed and cancelled pickups move to history.
+- **Customers** (`/customers`) — add customers and see what each one owes.
 
-To learn more about Next.js, take a look at the following resources:
+## Rules the app enforces
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- A bin only accepts the waste type it was created for.
+- A deposit that would exceed the bin's capacity is rejected, with the free space
+  reported back in the form.
+- A bin at or above **80%** full is flagged for collection; "Request all due
+  pickups" raises one request per full bin.
+- A bin can only have one pickup pending at a time.
+- Completing a pickup records what was in the bin and resets it to empty.
+- Charges are per kilogram deposited: general $0.35, recyclable $0.10,
+  organic $0.15, hazardous $1.20.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Rates and the collection threshold live in [src/lib/domain.ts](src/lib/domain.ts).
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/
+  app/
+    page.tsx            dashboard
+    bins/page.tsx       bins + deposit and bin forms
+    pickups/page.tsx    pending pickups and history
+    customers/page.tsx  customers and charges
+    actions.ts          server actions used by every form
+  components/           forms, tables, badges, fill bars
+  lib/
+    types.ts            data shapes
+    domain.ts           rates, fill levels, totals, invoices (pure functions)
+    store.ts            reads/writes data/waste-data.json, enforces the rules
+    seed.ts             sample data for the first run
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Pages are Server Components that read the store directly; every mutation goes
+through a Server Action in `src/app/actions.ts`, which revalidates the affected
+routes. Expected failures (a full bin, a bad weight) are thrown as `DomainError`
+and shown next to the form instead of crashing the page.
+
+## Data
+
+Everything is stored in one JSON file, `data/waste-data.json` (gitignored). Writes
+are serialised so two form submissions can't clobber each other. To start over,
+delete the file — it is recreated from the seed on the next page load. Swapping in
+a real database means replacing `src/lib/store.ts`; nothing else reads the file.
